@@ -171,3 +171,25 @@ def test_press_poke_hold_and_release_with_surprise_spike() -> None:
     ev_poke = poke_analyzer.update(poke_frame, timestamp=0.0, rows=4, cols=4)
     assert ev_poke.gesture == 'poke'
     assert 'つつかれ' in format_tactile_description(ev_poke, 'ja')
+
+
+def test_repeated_strokes_with_lift_never_misclassify() -> None:
+    """Keep repeated long strokes separated by lifts from turning into rub or pat."""
+    analyzer = TactileWindowAnalyzer()
+    gestures: list[str] = []
+    for i in range(90):
+        t = i * 0.1
+        cycle = t % 3.0
+        if cycle < 1.8:
+            cr = (cycle / 1.8) * 3.0
+            amp = 0.55
+        else:
+            cr = 0.0
+            amp = 0.0
+        frame = _gaussian_frame(4, 4, cr, 1.5, amplitude=amp, sigma=0.85)
+        ev = analyzer.update(frame, timestamp=t, rows=4, cols=4)
+        gestures.append(ev.gesture)
+
+    assert 'stroke' in gestures
+    assert 'rub' not in gestures
+    assert 'pat' not in gestures

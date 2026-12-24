@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """ROS 2 node subscribing to tactile descriptions and generating LLM replies."""
 
+import math
+
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -77,8 +79,12 @@ class LLMResponderNode(Node):
         )
 
     def _on_surprise(self, msg: Float32) -> None:
-        """Record the latest scalar tactile prediction error."""
-        self._latest_surprise = float(msg.data)
+        """Record the latest sanitized scalar tactile prediction error."""
+        value = float(msg.data)
+        if not math.isfinite(value):
+            self._latest_surprise = 0.0
+        else:
+            self._latest_surprise = max(0.0, min(1.0, value))
 
     def _on_description(self, msg: String) -> None:
         """Evaluate the trigger gate and publish a generated robot reply."""

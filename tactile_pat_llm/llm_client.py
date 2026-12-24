@@ -4,6 +4,7 @@
 
 from collections import deque
 from dataclasses import dataclass
+import http.client
 import json
 import os
 from typing import Deque, Dict, List, Optional, Tuple
@@ -241,7 +242,8 @@ class LLMClient:
             headers=req_headers,
             method='POST',
         )
-        with urllib.request.urlopen(request, timeout=self.config.timeout_sec) as resp:
+        timeout = max(0.5, float(self.config.timeout_sec))
+        with urllib.request.urlopen(request, timeout=timeout) as resp:
             raw = resp.read().decode('utf-8')
         return json.loads(raw)
 
@@ -343,10 +345,13 @@ class LLMClient:
             self._append_history(prompt, reply)
             return reply, backend, None
         except (
+            http.client.HTTPException,
             urllib.error.URLError,
             urllib.error.HTTPError,
+            OSError,
             KeyError,
             IndexError,
+            TypeError,
             ValueError,
             TimeoutError,
             RuntimeError,

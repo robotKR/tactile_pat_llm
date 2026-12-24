@@ -92,6 +92,8 @@ def test_openai_gemini_and_ollama_mock_http() -> None:
             return 200, {
                 'message': {'content': 'ollama-ok'},
             }
+        if path == '/malformed':
+            return 200, {'choices': None}
         return 500, {'error': 'boom'}
 
     server, base_url, received = _start_mock_server(handler)
@@ -138,6 +140,19 @@ def test_openai_gemini_and_ollama_mock_http() -> None:
             )
         )
         reply, backend, warn = client_err.generate('頭をやさしくなでられています。')
+        assert backend == 'rule'
+        assert warn is not None
+        assert len(reply) > 0
+
+        # Malformed JSON payload (e.g. choices: null) must also fall back cleanly.
+        client_bad = LLMClient(
+            LLMConfig(
+                backend='openai',
+                api_url=f'{base_url}/malformed',
+                fallback_to_rule=True,
+            )
+        )
+        reply, backend, warn = client_bad.generate('頭をやさしくなでられています。')
         assert backend == 'rule'
         assert warn is not None
         assert len(reply) > 0

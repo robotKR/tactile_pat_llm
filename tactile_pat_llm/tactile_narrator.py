@@ -91,7 +91,10 @@ class TactileNarratorNode(Node):
             self._last_description = ''
             return
 
-        signature = (event.gesture, event.region)
+        if event.gesture == 'stroke':
+            signature = (event.gesture, event.direction)
+        else:
+            signature = (event.gesture, event.region)
         state_changed = signature != self._last_signature
         elapsed = (
             float('inf')

@@ -4,7 +4,7 @@
 
 import math
 import random
-from typing import List
+from typing import List, Tuple
 
 import rclpy
 from rclpy.executors import ExternalShutdownException
@@ -63,7 +63,7 @@ class PressureSimulatorNode(Node):
             % (self._rows, self._cols, rate_hz, self._pattern)
         )
 
-    def _active_pattern(self) -> tuple[str, float]:
+    def _active_pattern(self) -> Tuple[str, float]:
         """Return (pattern_name, local_time_sec) for the current tick."""
         if self._pattern != 'demo':
             return self._pattern, self._elapsed

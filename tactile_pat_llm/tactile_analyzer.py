@@ -297,14 +297,34 @@ class TactileWindowAnalyzer:
         while self._history and self._history[0].timestamp < cutoff:
             self._history.popleft()
 
-    def _count_pulses(self) -> int:
-        """Count rising contact edges inside the current window."""
+    def _current_episode_frames(self) -> List[FrameFeatures]:
+        """Return contiguous active contact frames from the end of history."""
+        episode: List[FrameFeatures] = []
+        for item in reversed(self._history):
+            if not item.in_contact:
+                break
+            episode.append(item)
+        episode.reverse()
+        return episode
+
+    def _count_short_pulses(self, max_pulse_sec: float = 0.55) -> int:
+        """Count short discrete contact pulses inside the current window."""
         pulses = 0
-        prev_contact = False
+        start_time: Optional[float] = None
+        last_contact_time: Optional[float] = None
         for item in self._history:
-            if item.in_contact and not prev_contact:
+            if item.in_contact:
+                if start_time is None:
+                    start_time = item.timestamp
+                last_contact_time = item.timestamp
+            elif start_time is not None and last_contact_time is not None:
+                if last_contact_time - start_time <= max_pulse_sec:
+                    pulses += 1
+                start_time = None
+                last_contact_time = None
+        if start_time is not None and last_contact_time is not None:
+            if last_contact_time - start_time <= max_pulse_sec:
                 pulses += 1
-            prev_contact = item.in_contact
         return pulses
 
     def _compute_motion_metrics(
@@ -398,24 +418,24 @@ class TactileWindowAnalyzer:
 
         # Case 2: Active contact in the current frame.
         self._was_in_contact = True
-        contact_frames = [f for f in self._history if f.in_contact]
-        pulse_count = self._count_pulses()
+        episode_frames = self._current_episode_frames() or [frame]
+        short_pulses = self._count_short_pulses()
         duration_sec = self._compute_episode_duration()
 
-        mean_p = sum(f.mean_pressure for f in contact_frames) / len(contact_frames)
-        peak_p = max(f.peak_pressure for f in contact_frames)
-        avg_area = sum(f.active_ratio for f in contact_frames) / len(contact_frames)
+        mean_p = sum(f.mean_pressure for f in episode_frames) / len(episode_frames)
+        peak_p = max(f.peak_pressure for f in episode_frames)
+        avg_area = sum(f.active_ratio for f in episode_frames) / len(episode_frames)
 
         norm_peak = min(1.0, frame.peak_pressure / self.max_pressure)
         norm_mean = min(1.0, frame.mean_pressure / self.max_pressure)
         intensity = _classify_intensity(norm_peak, norm_mean)
         area = _classify_area(avg_area)
 
-        net_disp, path_len, d_row, d_col = self._compute_motion_metrics(contact_frames)
+        net_disp, path_len, d_row, d_col = self._compute_motion_metrics(episode_frames)
         straightness = net_disp / path_len if path_len > 1e-4 else 1.0
 
         direction = 'none'
-        if pulse_count >= 2 and net_disp < 0.25:
+        if short_pulses >= 2 and net_disp < 0.25:
             gesture = 'pat'
         elif path_len >= 0.35 and straightness < 0.55:
             gesture = 'rub'
@@ -438,7 +458,7 @@ class TactileWindowAnalyzer:
             intensity=intensity,
             area=area,
             duration_sec=duration_sec,
-            pulse_count=pulse_count,
+            pulse_count=short_pulses if gesture == 'pat' else 0,
             mean_pressure=mean_p,
             peak_pressure=peak_p,
             surprise=surprise,
@@ -453,7 +473,7 @@ class TactileWindowAnalyzer:
                 gesture = prev_ev.gesture
                 direction = prev_ev.direction
             if event.gesture == 'pat' or prev_ev.gesture in ('stroke', 'rub', 'pat'):
-                if path_len >= 0.18 or pulse_count >= 2:
+                if path_len >= 0.18 or short_pulses >= 2:
                     event.gesture = gesture
                 else:
                     event.gesture = prev_ev.gesture
