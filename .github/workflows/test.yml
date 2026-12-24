@@ -1,0 +1,31 @@
+name: test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  ros2-jazzy-test:
+    runs-on: ubuntu-24.04
+    container:
+      image: ros:jazzy-ros-base-noble
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install test and lint dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-pytest \
+            ros-jazzy-launch-ros \
+            ros-jazzy-ros2launch \
+            ros-jazzy-ament-copyright \
+            ros-jazzy-ament-flake8 \
+            ros-jazzy-ament-pep257
+          rm -rf /var/lib/apt/lists/*
+
+      - name: Run build, lint, unit, and ROS 2 integration tests
+        run: bash ./test/test.bash
