@@ -426,7 +426,7 @@ class TactileWindowAnalyzer:
             gesture = 'press'
         elif duration_sec >= 0.6 and path_len < 0.25:
             gesture = 'hold'
-        elif frame.active_ratio <= 0.25 and duration_sec < 0.6:
+        elif frame.active_ratio < 0.25 and duration_sec < 0.6:
             gesture = 'poke'
         else:
             gesture = 'touch'
