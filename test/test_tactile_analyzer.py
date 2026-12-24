@@ -5,9 +5,9 @@
 import math
 
 from tactile_pat_llm.tactile_analyzer import (
-    TactileWindowAnalyzer,
     format_tactile_description,
     parse_pressure_grid,
+    TactileWindowAnalyzer,
 )
 
 

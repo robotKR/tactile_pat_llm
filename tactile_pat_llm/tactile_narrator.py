@@ -8,8 +8,8 @@ from rclpy.node import Node
 from std_msgs.msg import Float32, Float32MultiArray, String
 
 from tactile_pat_llm.tactile_analyzer import (
-    TactileWindowAnalyzer,
     format_tactile_description,
+    TactileWindowAnalyzer,
 )
 
 

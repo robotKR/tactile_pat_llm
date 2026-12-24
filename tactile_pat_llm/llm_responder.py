@@ -10,8 +10,8 @@ from std_msgs.msg import Float32, String
 from tactile_pat_llm.llm_client import (
     LLMClient,
     LLMConfig,
-    TriggerGate,
     resolve_backend,
+    TriggerGate,
 )
 
 

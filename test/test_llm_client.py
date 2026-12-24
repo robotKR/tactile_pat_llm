@@ -9,8 +9,8 @@ import threading
 from tactile_pat_llm.llm_client import (
     LLMClient,
     LLMConfig,
-    TriggerGate,
     resolve_backend,
+    TriggerGate,
 )
 
 
