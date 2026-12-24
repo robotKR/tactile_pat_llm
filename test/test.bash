@@ -161,7 +161,7 @@ ros2 topic pub --once /head_pressure std_msgs/msg/Float32MultiArray "{data: [0.0
 sleep 1.0
 
 # Direct arbitrary string to /tactile_description.
-ros2 topic pub --once /tactile_description std_msgs/msg/String "{data: '未知のテスト入力123'}" > /dev/null
+ros2 topic pub -r 2 -t 3 /tactile_description std_msgs/msg/String "{data: '未知のテスト入力123'}" > /dev/null
 for _ in $(seq 1 10); do
   if grep -q "未知のテスト入力123" "${RESP_EDGE}"; then
     break
@@ -171,7 +171,7 @@ done
 stop_pids
 
 grep -q "data:" "${DESC_EDGE}" || { cat "${DESC_EDGE}"; fail "No edge-case /tactile_description output"; }
-grep -q "未知のテスト入力123" "${RESP_EDGE}" || { cat "${RESP_EDGE}"; fail "llm_responder did not handle arbitrary string"; }
+grep -q "未知のテスト入力123" "${RESP_EDGE}" || { cat "${DESC_EDGE}"; cat "${RESP_EDGE}"; cat "${TMP_WS}/resp_node.log"; fail "llm_responder did not handle arbitrary string"; }
 echo "OK: nodes handled empty, out-of-range, non-square, and arbitrary inputs"
 
 echo "=== 7. Integration test: live mock OpenAI HTTP server ==="
@@ -214,7 +214,7 @@ timeout --signal=INT 12s ros2 topic echo --full-length /robot_response std_msgs/
 PIDS+=($!)
 sleep 2.0
 
-ros2 topic pub --once /tactile_description std_msgs/msg/String "{data: '頭をやさしくなでられています。'}" > /dev/null
+ros2 topic pub -r 2 -t 3 /tactile_description std_msgs/msg/String "{data: '頭をやさしくなでられています。'}" > /dev/null
 for _ in $(seq 1 12); do
   if grep -q "mock-llm-reply-ok" "${RESP_MOCK}"; then
     break
@@ -235,7 +235,7 @@ timeout --signal=INT 12s ros2 topic echo --full-length /tactile_description std_
 PIDS+=($!)
 sleep 2.0
 
-ros2 topic pub --once /head_pressure std_msgs/msg/Float32MultiArray \
+ros2 topic pub -r 2 -t 3 /head_pressure std_msgs/msg/Float32MultiArray \
   "{data: [0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.5, 0.0, 0.0, 0.5, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0]}" > /dev/null
 for _ in $(seq 1 10); do
   if grep -qi "head" "${DESC_EN}"; then
