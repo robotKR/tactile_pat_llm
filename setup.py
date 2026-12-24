@@ -31,6 +31,7 @@ setup(
     entry_points={
         'console_scripts': [
             'tactile_narrator = tactile_pat_llm.tactile_narrator:main',
+            'llm_responder = tactile_pat_llm.llm_responder:main',
         ],
     },
 )
