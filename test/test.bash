@@ -8,6 +8,8 @@ export LC_ALL=C.UTF-8
 export LANG=C.UTF-8
 export PYTHONIOENCODING=utf-8
 export PYTHONUNBUFFERED=1
+export NO_PROXY="127.0.0.1,localhost"
+export no_proxy="127.0.0.1,localhost"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PKG_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -90,7 +92,9 @@ python3 -m pytest test/test_tactile_analyzer.py test/test_llm_client.py -v \
   || fail "pytest failed"
 
 echo "=== 4. Run ROS 2 lint checks ==="
-ament_flake8 "${PKG_DIR}/tactile_pat_llm" "${PKG_DIR}/launch" "${PKG_DIR}/test" \
+ament_copyright "${PKG_DIR}/tactile_pat_llm" "${PKG_DIR}/launch" "${PKG_DIR}/test" "${PKG_DIR}/setup.py" \
+  || fail "ament_copyright failed"
+ament_flake8 "${PKG_DIR}/tactile_pat_llm" "${PKG_DIR}/launch" "${PKG_DIR}/test" "${PKG_DIR}/setup.py" \
   || fail "ament_flake8 failed"
 ament_pep257 "${PKG_DIR}/tactile_pat_llm" "${PKG_DIR}/launch" "${PKG_DIR}/test" \
   || fail "ament_pep257 failed"

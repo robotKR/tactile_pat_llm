@@ -121,6 +121,12 @@ $ ros2 launch tactile_pat_llm tactile_pat_llm.launch.py
 $ ros2 launch tactile_pat_llm tactile_pat_llm.launch.py pattern:=stroke backend:=rule
 ```
 
+実機センサを使う場合（シミュレータ無効）:
+
+```bash
+$ ros2 launch tactile_pat_llm tactile_pat_llm.launch.py use_simulator:=false
+```
+
 ### 2. 各ノードを個別に起動して手動入力する
 
 別々のターミナルで `tactile_narrator` と `llm_responder` を起動し、`/head_pressure` に任意の配列を流します。
@@ -191,7 +197,7 @@ $ ros2 launch tactile_pat_llm tactile_pat_llm.launch.py language:=en pattern:=pa
 
 ### 4. テストを実行する
 
-パッケージルートディレクトリで次のコマンドを実行すると、一時ワークスペースへのビルド、SPDX ヘッダ検査、単体テスト、`ament_flake8`、`ament_pep257`、およびノード間通信テストが一括で実行されます。
+パッケージルートディレクトリで次のコマンドを実行すると、一時ワークスペースへのビルド、SPDX ヘッダ検査、単体テスト、`ament_copyright`、`ament_flake8`、`ament_pep257`、およびノード間通信テストが一括で実行されます。
 
 ```bash
 $ bash ./test/test.bash
