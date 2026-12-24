@@ -7,6 +7,7 @@ set -u
 export LC_ALL=C.UTF-8
 export LANG=C.UTF-8
 export PYTHONIOENCODING=utf-8
+export PYTHONUNBUFFERED=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PKG_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -93,19 +94,19 @@ ament_pep257 "${PKG_DIR}/tactile_pat_llm" "${PKG_DIR}/launch" "${PKG_DIR}/test" 
 
 echo "=== 5. Integration test: ros2 launch full pipeline (stroke, rule) ==="
 export ROS_DOMAIN_ID=42
-export ROS_LOCALHOST_ONLY=1
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 
 SURPRISE_LOG="${TMP_WS}/surprise.log"
 DESC_LOG="${TMP_WS}/desc.log"
 RESP_LOG="${TMP_WS}/resp.log"
 
-timeout 12s ros2 topic echo --full-length /tactile_surprise > "${SURPRISE_LOG}" 2>&1 &
+timeout --signal=INT 15s ros2 topic echo --full-length /tactile_surprise std_msgs/msg/Float32 > "${SURPRISE_LOG}" 2>&1 &
 PIDS+=($!)
-timeout 12s ros2 topic echo --full-length /tactile_description > "${DESC_LOG}" 2>&1 &
+timeout --signal=INT 15s ros2 topic echo --full-length /tactile_description std_msgs/msg/String > "${DESC_LOG}" 2>&1 &
 PIDS+=($!)
-timeout 12s ros2 topic echo --full-length /robot_response > "${RESP_LOG}" 2>&1 &
+timeout --signal=INT 15s ros2 topic echo --full-length /robot_response std_msgs/msg/String > "${RESP_LOG}" 2>&1 &
 PIDS+=($!)
-sleep 1.0
+sleep 1.5
 
 ros2 launch tactile_pat_llm tactile_pat_llm.launch.py \
   pattern:=stroke backend:=rule language:=ja > "${TMP_WS}/launch.log" 2>&1 &
@@ -119,7 +120,7 @@ for _ in $(seq 1 20); do
 done
 stop_pids
 
-grep -q "data:" "${SURPRISE_LOG}" || { cat "${TMP_WS}/launch.log"; fail "No /tactile_surprise output"; }
+grep -q "data:" "${SURPRISE_LOG}" || { cat "${SURPRISE_LOG}"; cat "${TMP_WS}/launch.log"; fail "No /tactile_surprise output"; }
 grep -q "なで" "${DESC_LOG}" || { cat "${DESC_LOG}"; cat "${TMP_WS}/launch.log"; fail "No stroking description on /tactile_description"; }
 grep -q "data:" "${RESP_LOG}" || { cat "${RESP_LOG}"; cat "${TMP_WS}/launch.log"; fail "No /robot_response output"; }
 echo "OK: launch pipeline produced surprise, description, and response"
@@ -135,9 +136,9 @@ ros2 run tactile_pat_llm llm_responder --ros-args -p backend:=rule > "${TMP_WS}/
 RESP_PID=$!
 PIDS+=("${RESP_PID}")
 
-timeout 15s ros2 topic echo --full-length /tactile_description > "${DESC_EDGE}" 2>&1 &
+timeout --signal=INT 15s ros2 topic echo --full-length /tactile_description std_msgs/msg/String > "${DESC_EDGE}" 2>&1 &
 PIDS+=($!)
-timeout 15s ros2 topic echo --full-length /robot_response > "${RESP_EDGE}" 2>&1 &
+timeout --signal=INT 15s ros2 topic echo --full-length /robot_response std_msgs/msg/String > "${RESP_EDGE}" 2>&1 &
 PIDS+=($!)
 sleep 2.0
 
@@ -198,7 +199,7 @@ ros2 run tactile_pat_llm llm_responder --ros-args \
   -p api_url:="http://127.0.0.1:${MOCK_PORT}/v1/chat/completions" \
   > "${TMP_WS}/llm_mock.log" 2>&1 &
 PIDS+=($!)
-timeout 10s ros2 topic echo --full-length /robot_response > "${RESP_MOCK}" 2>&1 &
+timeout --signal=INT 12s ros2 topic echo --full-length /robot_response std_msgs/msg/String > "${RESP_MOCK}" 2>&1 &
 PIDS+=($!)
 sleep 2.0
 
@@ -218,7 +219,7 @@ echo "=== 8. Integration test: English narration mode ==="
 DESC_EN="${TMP_WS}/desc_en.log"
 ros2 run tactile_pat_llm tactile_narrator --ros-args -p language:=en > "${TMP_WS}/narrator_en.log" 2>&1 &
 PIDS+=($!)
-timeout 10s ros2 topic echo --full-length /tactile_description > "${DESC_EN}" 2>&1 &
+timeout --signal=INT 12s ros2 topic echo --full-length /tactile_description std_msgs/msg/String > "${DESC_EN}" 2>&1 &
 PIDS+=($!)
 sleep 2.0
 
