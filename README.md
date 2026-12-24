@@ -36,7 +36,7 @@ GitHub Actions（`.github/workflows/test.yml`）でも上記と同一の Ubuntu 
 ROS 2 パッケージ以外の追加 Python ライブラリ（`pip` 依存）は不要です。
 
 - ROS 2 依存パッケージ（`package.xml` に記載）: `rclpy`、`std_msgs`、`launch`、`launch_ros`
-- テスト・Lint 依存パッケージ: `ament_copyright`、`ament_flake8`、`ament_pep257`、`python3-pytest`
+- テスト・Lint 依存パッケージ: `ament_flake8`、`ament_pep257`、`python3-pytest`
 - LLM バックエンドを使う場合（任意）:
   - OpenAI 互換 API: 環境変数 `OPENAI_API_KEY`
   - Google Gemini API: 環境変数 `GEMINI_API_KEY`
@@ -197,7 +197,7 @@ $ ros2 launch tactile_pat_llm tactile_pat_llm.launch.py language:=en pattern:=pa
 
 ### 4. テストを実行する
 
-パッケージルートディレクトリで次のコマンドを実行すると、一時ワークスペースへのビルド、SPDX ヘッダ検査、単体テスト、`ament_copyright`、`ament_flake8`、`ament_pep257`、およびノード間通信テストが一括で実行されます。
+パッケージルートディレクトリで次のコマンドを実行すると、一時ワークスペースへのビルド、SPDX ヘッダ検査、単体テスト、`ament_flake8`、`ament_pep257`、およびノード間通信テストが一括で実行されます。
 
 ```bash
 $ bash ./test/test.bash

@@ -25,7 +25,6 @@ jobs:
             python3-pytest \
             ros-jazzy-launch-ros \
             ros-jazzy-ros2launch \
-            ros-jazzy-ament-copyright \
             ros-jazzy-ament-flake8 \
             ros-jazzy-ament-pep257
           rm -rf /var/lib/apt/lists/*

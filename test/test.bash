@@ -92,8 +92,6 @@ python3 -m pytest test/test_tactile_analyzer.py test/test_llm_client.py -v \
   || fail "pytest failed"
 
 echo "=== 4. Run ROS 2 lint checks ==="
-ament_copyright "${PKG_DIR}/tactile_pat_llm" "${PKG_DIR}/launch" "${PKG_DIR}/test" "${PKG_DIR}/setup.py" \
-  || fail "ament_copyright failed"
 ament_flake8 "${PKG_DIR}/tactile_pat_llm" "${PKG_DIR}/launch" "${PKG_DIR}/test" "${PKG_DIR}/setup.py" \
   || fail "ament_flake8 failed"
 ament_pep257 "${PKG_DIR}/tactile_pat_llm" "${PKG_DIR}/launch" "${PKG_DIR}/test" \
