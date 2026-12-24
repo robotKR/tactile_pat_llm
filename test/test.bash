@@ -17,16 +17,19 @@ PIDS=()
 stop_pids() {
   for pid in "${PIDS[@]:-}"; do
     if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
-      kill -INT "${pid}" 2>/dev/null || true
+      kill -INT -"${pid}" 2>/dev/null || kill -INT "${pid}" 2>/dev/null || true
     fi
   done
-  sleep 0.5
+  sleep 1.0
   for pid in "${PIDS[@]:-}"; do
     if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
-      kill -TERM "${pid}" 2>/dev/null || true
+      kill -TERM -"${pid}" 2>/dev/null || kill -TERM "${pid}" 2>/dev/null || true
       wait "${pid}" 2>/dev/null || true
     fi
   done
+  if command -v pkill >/dev/null 2>&1; then
+    pkill -TERM -f "lib/tactile_pat_llm/(tactile_narrator|llm_responder|pressure_simulator)" 2>/dev/null || true
+  fi
   PIDS=()
 }
 
@@ -108,7 +111,7 @@ timeout --signal=INT 15s ros2 topic echo --full-length /robot_response std_msgs/
 PIDS+=($!)
 sleep 1.5
 
-ros2 launch tactile_pat_llm tactile_pat_llm.launch.py \
+setsid ros2 launch tactile_pat_llm tactile_pat_llm.launch.py \
   pattern:=stroke backend:=rule language:=ja > "${TMP_WS}/launch.log" 2>&1 &
 PIDS+=($!)
 
@@ -126,19 +129,20 @@ grep -q "data:" "${RESP_LOG}" || { cat "${RESP_LOG}"; cat "${TMP_WS}/launch.log"
 echo "OK: launch pipeline produced surprise, description, and response"
 
 echo "=== 6. Integration test: ros2 run with unexpected inputs ==="
+export ROS_DOMAIN_ID=43
 DESC_EDGE="${TMP_WS}/desc_edge.log"
 RESP_EDGE="${TMP_WS}/resp_edge.log"
 
-ros2 run tactile_pat_llm tactile_narrator > "${TMP_WS}/narrator_edge.log" 2>&1 &
+setsid ros2 run tactile_pat_llm tactile_narrator > "${TMP_WS}/narrator_edge.log" 2>&1 &
 NARR_PID=$!
 PIDS+=("${NARR_PID}")
-ros2 run tactile_pat_llm llm_responder --ros-args -p backend:=rule > "${TMP_WS}/resp_node.log" 2>&1 &
+setsid ros2 run tactile_pat_llm llm_responder --ros-args -p backend:=rule > "${TMP_WS}/resp_node.log" 2>&1 &
 RESP_PID=$!
 PIDS+=("${RESP_PID}")
 
-timeout --signal=INT 15s ros2 topic echo --full-length /tactile_description std_msgs/msg/String > "${DESC_EDGE}" 2>&1 &
+timeout --signal=INT 20s ros2 topic echo --full-length /tactile_description std_msgs/msg/String > "${DESC_EDGE}" 2>&1 &
 PIDS+=($!)
-timeout --signal=INT 15s ros2 topic echo --full-length /robot_response std_msgs/msg/String > "${RESP_EDGE}" 2>&1 &
+timeout --signal=INT 20s ros2 topic echo --full-length /robot_response std_msgs/msg/String > "${RESP_EDGE}" 2>&1 &
 PIDS+=($!)
 sleep 2.0
 
@@ -158,7 +162,12 @@ sleep 1.0
 
 # Direct arbitrary string to /tactile_description.
 ros2 topic pub --once /tactile_description std_msgs/msg/String "{data: '未知のテスト入力123'}" > /dev/null
-sleep 1.5
+for _ in $(seq 1 10); do
+  if grep -q "未知のテスト入力123" "${RESP_EDGE}"; then
+    break
+  fi
+  sleep 0.5
+done
 stop_pids
 
 grep -q "data:" "${DESC_EDGE}" || { cat "${DESC_EDGE}"; fail "No edge-case /tactile_description output"; }
@@ -166,6 +175,7 @@ grep -q "未知のテスト入力123" "${RESP_EDGE}" || { cat "${RESP_EDGE}"; fa
 echo "OK: nodes handled empty, out-of-range, non-square, and arbitrary inputs"
 
 echo "=== 7. Integration test: live mock OpenAI HTTP server ==="
+export ROS_DOMAIN_ID=44
 MOCK_PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
 python3 - "${MOCK_PORT}" > "${TMP_WS}/mock_http.log" 2>&1 <<'EOF' &
 import json
@@ -192,9 +202,10 @@ class Handler(BaseHTTPRequestHandler):
 HTTPServer(("127.0.0.1", port), Handler).serve_forever()
 EOF
 PIDS+=($!)
+sleep 0.5
 
 RESP_MOCK="${TMP_WS}/resp_mock.log"
-ros2 run tactile_pat_llm llm_responder --ros-args \
+setsid ros2 run tactile_pat_llm llm_responder --ros-args \
   -p backend:=openai \
   -p api_url:="http://127.0.0.1:${MOCK_PORT}/v1/chat/completions" \
   > "${TMP_WS}/llm_mock.log" 2>&1 &
@@ -216,8 +227,9 @@ grep -q "mock-llm-reply-ok" "${RESP_MOCK}" || { cat "${RESP_MOCK}"; cat "${TMP_W
 echo "OK: llm_responder verified with live mock OpenAI HTTP server"
 
 echo "=== 8. Integration test: English narration mode ==="
+export ROS_DOMAIN_ID=45
 DESC_EN="${TMP_WS}/desc_en.log"
-ros2 run tactile_pat_llm tactile_narrator --ros-args -p language:=en > "${TMP_WS}/narrator_en.log" 2>&1 &
+setsid ros2 run tactile_pat_llm tactile_narrator --ros-args -p language:=en > "${TMP_WS}/narrator_en.log" 2>&1 &
 PIDS+=($!)
 timeout --signal=INT 12s ros2 topic echo --full-length /tactile_description std_msgs/msg/String > "${DESC_EN}" 2>&1 &
 PIDS+=($!)
