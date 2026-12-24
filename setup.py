@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Kaito Kondo
 # SPDX-License-Identifier: BSD-3-Clause
 
+from glob import glob
+import os
+
 from setuptools import find_packages, setup
 
 package_name = 'tactile_pat_llm'
@@ -13,6 +16,8 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+        (os.path.join('share', package_name, 'launch'),
+            glob('launch/*.launch.py')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -32,6 +37,7 @@ setup(
         'console_scripts': [
             'tactile_narrator = tactile_pat_llm.tactile_narrator:main',
             'llm_responder = tactile_pat_llm.llm_responder:main',
+            'pressure_simulator = tactile_pat_llm.pressure_simulator:main',
         ],
     },
 )
