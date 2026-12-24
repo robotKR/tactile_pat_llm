@@ -453,8 +453,12 @@ class TactileWindowAnalyzer:
                 gesture = prev_ev.gesture
                 direction = prev_ev.direction
             if event.gesture == 'pat' or prev_ev.gesture in ('stroke', 'rub', 'pat'):
-                event.gesture = gesture if path_len >= 0.18 or pulse_count >= 2 else prev_ev.gesture
-                event.direction = direction if event.direction != 'none' else prev_ev.direction
+                if path_len >= 0.18 or pulse_count >= 2:
+                    event.gesture = gesture
+                else:
+                    event.gesture = prev_ev.gesture
+                if event.direction == 'none':
+                    event.direction = prev_ev.direction
 
         self._last_active_event = event
         return event

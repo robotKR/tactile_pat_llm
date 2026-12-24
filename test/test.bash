@@ -49,7 +49,8 @@ root = pathlib.Path(sys.argv[1])
 targets = []
 for pattern in ("*.py", "*.cfg", "*.bash"):
     for path in root.rglob(pattern):
-        if any(part.startswith(".") or part in ("build", "install", "log") for part in path.parts):
+        rel_parts = path.relative_to(root).parts
+        if any(part.startswith(".") or part in ("build", "install", "log", "__pycache__") for part in rel_parts):
             continue
         targets.append(path)
 
