@@ -96,10 +96,16 @@ class PressureSimulatorNode(Node):
                 self._rows, self._cols, mid_r, mid_c, 0.0, 1.0, self._noise_std * 0.5
             )
         if name == 'stroke':
-            phase = (t_sec % 2.4) / 2.4
-            cr = phase * max(0.0, self._rows - 1)
+            cycle = t_sec % 3.0
+            if cycle < 1.8:
+                phase = cycle / 1.8
+                cr = phase * max(0.0, self._rows - 1)
+                amp = 0.55
+            else:
+                cr = 0.0
+                amp = 0.0
             return _gaussian_grid(
-                self._rows, self._cols, cr, mid_c, 0.55, 0.85, self._noise_std
+                self._rows, self._cols, cr, mid_c, amp, 0.85, self._noise_std
             )
         if name == 'pat':
             cycle = t_sec % 0.6

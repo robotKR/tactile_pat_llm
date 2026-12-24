@@ -415,7 +415,7 @@ class TactileWindowAnalyzer:
         straightness = net_disp / path_len if path_len > 1e-4 else 1.0
 
         direction = 'none'
-        if pulse_count >= 2:
+        if pulse_count >= 2 and net_disp < 0.25:
             gesture = 'pat'
         elif path_len >= 0.35 and straightness < 0.55:
             gesture = 'rub'
